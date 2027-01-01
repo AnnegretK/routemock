@@ -18,7 +18,7 @@
         android:layout_height="wrap_content"
         android:padding="8dp"
         android:scrollbars="none"
-        android:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -60,8 +60,8 @@
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
         android:cardCornerRadius="16dp"
-        android:cardElevation="8dp"
-        android:layout_constraintBottom_toBottomOf="parent">
+        app:cardElevation="8dp"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
