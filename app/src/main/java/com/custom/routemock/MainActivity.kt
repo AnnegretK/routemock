@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.preference.PreferenceManager
 import android.widget.EditText
 import android.widget.SeekBar
@@ -32,7 +34,18 @@ class MainActivity : AppCompatActivity() {
 
     private val rawWaypoints = mutableListOf<LatLngPoint>()
     private var calculatedRoute = mutableListOf<LatLngPoint>()
-    private var routeLine: Polyline? = null
+    private var liveMarker: Marker? = null
+    private val uiHandler = Handler(Looper.getMainLooper())
+
+    private val livePositionUpdater = object : Runnable {
+        override fun run() {
+            val pos = MockLocationService.currentPosition
+            if (MockLocationService.isRunning && pos != null) {
+                updateLiveMarker(pos)
+            }
+            uiHandler.postDelayed(this, 1000L)
+        }
+    }
 
     private val gpxPickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri ?: return@registerForActivityResult
@@ -67,11 +80,11 @@ class MainActivity : AppCompatActivity() {
         binding.mapView.setTileSource(TileSourceFactory.MAPNIK)
         binding.mapView.setMultiTouchControls(true)
         binding.mapView.controller.setZoom(14.0)
-        binding.mapView.controller.setCenter(GeoPoint(51.1657, 10.4515))
+        binding.mapView.controller.setCenter(GeoPoint(51.1310, 9.5460))
 
         val tapReceiver = object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
-                addWaypoint(LatLngPoint(p.latitude, p.longitude))
+                addWaypointAndRoute(LatLngPoint(p.latitude, p.longitude))
                 return true
             }
             override fun longPressHelper(p: GeoPoint): Boolean {
@@ -82,11 +95,33 @@ class MainActivity : AppCompatActivity() {
         binding.mapView.overlays.add(MapEventsOverlay(tapReceiver))
     }
 
-    private fun addWaypoint(point: LatLngPoint) {
+    private fun addWaypointAndRoute(point: LatLngPoint) {
         rawWaypoints.add(point)
-        calculatedRoute = rawWaypoints.toMutableList()
-        redrawMap()
-        binding.tvStatus.text = "${rawWaypoints.size} Punkt(e) gesetzt"
+        recalculateRoadAutomatically()
+    }
+
+    private fun recalculateRoadAutomatically() {
+        if (rawWaypoints.isEmpty()) {
+            calculatedRoute.clear()
+            redrawMap()
+            binding.tvStatus.text = "v2.0 – Tippe auf die Karte für echte Straßenroute"
+            return
+        }
+        if (rawWaypoints.size == 1) {
+            calculatedRoute = rawWaypoints.toMutableList()
+            redrawMap()
+            binding.tvStatus.text = "Startpunkt gesetzt – tippe 2. Punkt für Straßenroute"
+            return
+        }
+
+        binding.tvStatus.text = "Berechne echte Straße..."
+        lifecycleScope.launch {
+            val roadPoints = RoutingAndRadarHelper.calculateRoadRoute(rawWaypoints, binding.cbLoop.isChecked)
+            calculatedRoute = roadPoints.toMutableList()
+            redrawMap()
+            val loopInfo = if (binding.cbLoop.isChecked) " (Kreis geschlossen)" else ""
+            binding.tvStatus.text = "Straßenroute aktiv: ${calculatedRoute.size} Wegpunkte$loopInfo"
+        }
     }
 
     private fun redrawMap() {
@@ -95,9 +130,9 @@ class MainActivity : AppCompatActivity() {
         if (eventsOverlay != null) binding.mapView.overlays.add(eventsOverlay)
 
         if (calculatedRoute.size >= 2) {
-            routeLine = Polyline().apply {
-                outlinePaint.color = Color.BLUE
-                outlinePaint.strokeWidth = 8f
+            val routeLine = Polyline().apply {
+                outlinePaint.color = Color.parseColor("#1565C0")
+                outlinePaint.strokeWidth = 10f
                 setPoints(calculatedRoute.map { GeoPoint(it.lat, it.lon) })
             }
             binding.mapView.overlays.add(routeLine)
@@ -106,11 +141,25 @@ class MainActivity : AppCompatActivity() {
         rawWaypoints.forEachIndexed { index, pt ->
             val marker = Marker(binding.mapView).apply {
                 position = GeoPoint(pt.lat, pt.lon)
-                title = "Punkt ${index + 1}"
+                title = if (index == 0) "Start" else "Punkt ${index + 1}"
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             }
             binding.mapView.overlays.add(marker)
         }
+
+        liveMarker?.let { binding.mapView.overlays.add(it) }
+        binding.mapView.invalidate()
+    }
+
+    private fun updateLiveMarker(pos: LatLngPoint) {
+        if (liveMarker == null) {
+            liveMarker = Marker(binding.mapView).apply {
+                title = "Aktueller Fake-Standort"
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            }
+            binding.mapView.overlays.add(liveMarker)
+        }
+        liveMarker?.position = GeoPoint(pos.lat, pos.lon)
         binding.mapView.invalidate()
     }
     private fun setupControls() {
@@ -123,22 +172,24 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        binding.btnCalcRoad.setOnClickListener {
-            if (rawWaypoints.size < 2) {
-                Toast.makeText(this, "Bitte mindestens 2 Punkte auf der Karte antippen!", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+        binding.cbLoop.setOnCheckedChangeListener { _, _ ->
+            if (rawWaypoints.size >= 2) {
+                recalculateRoadAutomatically()
             }
-            binding.tvStatus.text = "Berechne echte Straßen..."
-            lifecycleScope.launch {
-                val roadPoints = RoutingAndRadarHelper.calculateRoadRoute(rawWaypoints, binding.cbLoop.isChecked)
-                calculatedRoute = roadPoints.toMutableList()
-                redrawMap()
-                binding.tvStatus.text = "Straßenroute bereit (${calculatedRoute.size} Wegpunkte)"
+        }
+
+        binding.btnUndo.setOnClickListener {
+            if (rawWaypoints.isNotEmpty()) {
+                rawWaypoints.removeAt(rawWaypoints.lastIndex)
+                recalculateRoadAutomatically()
             }
         }
 
         binding.btnSaveRoute.setOnClickListener {
-            if (calculatedRoute.isEmpty()) return@setOnClickListener
+            if (calculatedRoute.isEmpty()) {
+                Toast.makeText(this, "Keine Route zum Speichern vorhanden.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val input = EditText(this).apply { hint = "z.B. Route 1" }
             AlertDialog.Builder(this)
                 .setTitle("Route speichern")
@@ -154,7 +205,6 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-         // Gespeicherte Routen laden oder einzeln löschen
         binding.btnSavedRoutes.setOnClickListener {
             val routes = storage.getRoutes()
             if (routes.isEmpty()) {
@@ -171,7 +221,7 @@ class MainActivity : AppCompatActivity() {
                         .setPositiveButton("Route laden") { _, _ ->
                             rawWaypoints.clear()
                             rawWaypoints.add(selected.points.first())
-                            if (selected.points.size > 1) rawWaypoints.add(selected.points.last())
+                            if (selected.points.size > 1) rawWaypoints.add(selected.points[selected.points.size / 2])
                             calculatedRoute = selected.points.toMutableList()
                             binding.cbLoop.isChecked = selected.isLoop
                             redrawMap()
@@ -189,7 +239,6 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        // Ruhe-Radar (Abgelegene Orte im Kartenausschnitt)
         binding.btnQuietRadar.setOnClickListener {
             val center = binding.mapView.mapCenter
             binding.tvStatus.text = "Suche ruhige Orte im Umkreis (5 km)..."
@@ -205,14 +254,12 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("Ruhe-Radar Treffer")
                     .setItems(names) { _, which ->
                         val place = quietPlaces[which]
-                        addWaypoint(LatLngPoint(place.lat, place.lon))
+                        addWaypointAndRoute(LatLngPoint(place.lat, place.lon))
                         binding.mapView.controller.animateTo(GeoPoint(place.lat, place.lon))
                     }
                     .show()
             }
         }
-
-        // Favoriten laden oder einzeln löschen
         binding.btnFavorites.setOnClickListener {
             val favs = storage.getFavorites()
             if (favs.isEmpty()) {
@@ -226,8 +273,8 @@ class MainActivity : AppCompatActivity() {
                     val fav = favs[which]
                     AlertDialog.Builder(this)
                         .setTitle(fav.name)
-                        .setPositiveButton("Auf Karte setzen") { _, _ ->
-                            addWaypoint(LatLngPoint(fav.lat, fav.lon))
+                        .setPositiveButton("Zur Route hinzufügen") { _, _ ->
+                            addWaypointAndRoute(LatLngPoint(fav.lat, fav.lon))
                             binding.mapView.controller.animateTo(GeoPoint(fav.lat, fav.lon))
                         }
                         .setNegativeButton("Löschen") { _, _ ->
@@ -259,7 +306,7 @@ class MainActivity : AppCompatActivity() {
             rawWaypoints.clear()
             calculatedRoute.clear()
             redrawMap()
-            binding.tvStatus.text = "Karte geleert"
+            binding.tvStatus.text = "v2.0 – Karte geleert"
         }
 
         binding.btnStart.setOnClickListener {
@@ -280,7 +327,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 startService(intent)
             }
-            binding.tvStatus.text = "Simulation läuft (${speed.toInt()} km/h)"
+            binding.tvStatus.text = "Läuft (${speed.toInt()} km/h, ${calculatedRoute.size} Pkt.)"
         }
 
         binding.btnStop.setOnClickListener {
@@ -288,6 +335,8 @@ class MainActivity : AppCompatActivity() {
                 action = MockLocationService.ACTION_STOP
             }
             startService(intent)
+            liveMarker = null
+            redrawMap()
             binding.tvStatus.text = "Simulation gestoppt"
         }
     }
@@ -345,11 +394,13 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         binding.mapView.onResume()
+        uiHandler.post(livePositionUpdater)
     }
 
     override fun onPause() {
         super.onPause()
         binding.mapView.onPause()
+        uiHandler.removeCallbacks(livePositionUpdater)
     }
 }
 
