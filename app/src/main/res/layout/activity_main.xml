@@ -3,60 +3,15 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:layout_height="match_parent">
 
-    <!-- Kostenlose OpenStreetMap Weltkarte -->
+    <!-- Kostenlose OpenStreetMap Weltkarte über den ganzen Bildschirm -->
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Obere Leiste mit weißem Hintergrund -->
-    <HorizontalScrollView
-        android:id="@+id/topBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#E6FFFFFF"
-        android:padding="8dp"
-        android:scrollbars="none"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnQuietRadar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:text="Ruhe-Radar" />
-
-            <Button
-                android:id="@+id/btnSavedRoutes"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:text="Routen" />
-
-            <Button
-                android:id="@+id/btnFavorites"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:text="Favoriten" />
-
-            <Button
-                android:id="@+id/btnImport"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Import" />
-        </LinearLayout>
-    </HorizontalScrollView>
-
-    <!-- Unteres Steuerungs-Panel -->
+    <!-- Unteres Steuerungs-Panel mit allen Funktionen -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -69,22 +24,64 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="12dp">
 
             <TextView
                 android:id="@+id/tvStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="v1.1 – Tippe auf die Karte für Punkte"
+                android:text="v1.2 – Tippe auf die Karte für Punkte"
                 android:textStyle="bold" />
 
-            <!-- Geschwindigkeit (km/h) & Kreis-Schalter -->
+            <!-- Reihe 1: Gespeicherte Routen, Favoriten, Ruhe-Radar & Import -->
+            <HorizontalScrollView
+                android:id="@+id/topBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnSavedRoutes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="Routen" />
+
+                    <Button
+                        android:id="@+id/btnFavorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="Favoriten" />
+
+                    <Button
+                        android:id="@+id/btnQuietRadar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="Ruhe-Radar" />
+
+                    <Button
+                        android:id="@+id/btnImport"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Import" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- Reihe 2: Geschwindigkeit (km/h) & Kreis-Schalter -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="4dp">
 
                 <TextView
                     android:id="@+id/tvSpeedLabel"
@@ -108,12 +105,12 @@
                     android:text="Kreis-Loop" />
             </LinearLayout>
 
-            <!-- Aktions-Buttons -->
+            <!-- Reihe 3: Straße planen, Speichern & Leeren -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="4dp">
 
                 <Button
                     android:id="@+id/btnCalcRoad"
@@ -138,6 +135,7 @@
                     android:text="Leeren" />
             </LinearLayout>
 
+            <!-- Reihe 4: START & STOPP -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
