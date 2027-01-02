@@ -154,6 +154,7 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
+         // Gespeicherte Routen laden oder einzeln löschen
         binding.btnSavedRoutes.setOnClickListener {
             val routes = storage.getRoutes()
             if (routes.isEmpty()) {
@@ -162,25 +163,33 @@ class MainActivity : AppCompatActivity() {
             }
             val names = routes.map { "${it.name} (${it.points.size} Pkt.)" }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Gespeicherte Routen")
+                .setTitle("Gespeicherte Routen (${routes.size})")
                 .setItems(names) { _, which ->
                     val selected = routes[which]
-                    rawWaypoints.clear()
-                    rawWaypoints.add(selected.points.first())
-                    if (selected.points.size > 1) rawWaypoints.add(selected.points.last())
-                    calculatedRoute = selected.points.toMutableList()
-                    binding.cbLoop.isChecked = selected.isLoop
-                    redrawMap()
-                    binding.mapView.controller.animateTo(GeoPoint(selected.points.first().lat, selected.points.first().lon))
-                    binding.tvStatus.text = "Geladen: ${selected.name}"
-                }
-                .setNeutralButton("Alle löschen") { _, _ ->
-                    storage.saveRoutes(emptyList())
-                    Toast.makeText(this, "Routen gelöscht.", Toast.LENGTH_SHORT).show()
+                    AlertDialog.Builder(this)
+                        .setTitle(selected.name)
+                        .setPositiveButton("Route laden") { _, _ ->
+                            rawWaypoints.clear()
+                            rawWaypoints.add(selected.points.first())
+                            if (selected.points.size > 1) rawWaypoints.add(selected.points.last())
+                            calculatedRoute = selected.points.toMutableList()
+                            binding.cbLoop.isChecked = selected.isLoop
+                            redrawMap()
+                            binding.mapView.controller.animateTo(GeoPoint(selected.points.first().lat, selected.points.first().lon))
+                            binding.tvStatus.text = "Geladen: ${selected.name}"
+                        }
+                        .setNegativeButton("Löschen") { _, _ ->
+                            routes.removeAt(which)
+                            storage.saveRoutes(routes)
+                            Toast.makeText(this, "'${selected.name}' gelöscht.", Toast.LENGTH_SHORT).show()
+                        }
+                        .setNeutralButton("Abbrechen", null)
+                        .show()
                 }
                 .show()
         }
 
+        // Ruhe-Radar (Abgelegene Orte im Kartenausschnitt)
         binding.btnQuietRadar.setOnClickListener {
             val center = binding.mapView.mapCenter
             binding.tvStatus.text = "Suche ruhige Orte im Umkreis (5 km)..."
@@ -203,6 +212,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Favoriten laden oder einzeln löschen
         binding.btnFavorites.setOnClickListener {
             val favs = storage.getFavorites()
             if (favs.isEmpty()) {
@@ -211,11 +221,22 @@ class MainActivity : AppCompatActivity() {
             }
             val names = favs.map { it.name }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Favoriten")
+                .setTitle("Favoriten (${favs.size})")
                 .setItems(names) { _, which ->
                     val fav = favs[which]
-                    addWaypoint(LatLngPoint(fav.lat, fav.lon))
-                    binding.mapView.controller.animateTo(GeoPoint(fav.lat, fav.lon))
+                    AlertDialog.Builder(this)
+                        .setTitle(fav.name)
+                        .setPositiveButton("Auf Karte setzen") { _, _ ->
+                            addWaypoint(LatLngPoint(fav.lat, fav.lon))
+                            binding.mapView.controller.animateTo(GeoPoint(fav.lat, fav.lon))
+                        }
+                        .setNegativeButton("Löschen") { _, _ ->
+                            favs.removeAt(which)
+                            storage.saveFavorites(favs)
+                            Toast.makeText(this, "'${fav.name}' gelöscht.", Toast.LENGTH_SHORT).show()
+                        }
+                        .setNeutralButton("Abbrechen", null)
+                        .show()
                 }
                 .show()
         }
