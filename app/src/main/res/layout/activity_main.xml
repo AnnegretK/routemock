@@ -3,7 +3,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
 
     <!-- Kostenlose OpenStreetMap Weltkarte -->
     <org.osmdroid.views.MapView
@@ -11,12 +12,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Obere Leiste: Ruhe-Radar, Routen, Favoriten & Import -->
+    <!-- Obere Leiste mit weißem Hintergrund -->
     <HorizontalScrollView
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="36dp"
+        android:background="#E6FFFFFF"
         android:padding="8dp"
         android:scrollbars="none"
         app:layout_constraintTop_toTopOf="parent">
@@ -51,7 +52,7 @@
                 android:id="@+id/btnImport"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Import (GPX/Text)" />
+                android:text="Import" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -74,7 +75,7 @@
                 android:id="@+id/tvStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Tippe auf die Karte, um Punkte zu setzen"
+                android:text="v1.1 – Tippe auf die Karte für Punkte"
                 android:textStyle="bold" />
 
             <!-- Geschwindigkeit (km/h) & Kreis-Schalter -->
@@ -120,7 +121,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:text="Straße planen" />
+                    android:text="Straße" />
 
                 <Button
                     android:id="@+id/btnSaveRoute"
