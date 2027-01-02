@@ -147,7 +147,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveRoute"
-                    style="@style/Widget.MaterialComponents.Button.TonalButton"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_marginEnd="4dp"
@@ -161,7 +161,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnUndo"
-                    style="@style/Widget.MaterialComponents.Button.TonalButton"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_marginStart="2dp"
@@ -176,7 +176,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClear"
-                    style="@style/Widget.MaterialComponents.Button.TonalButton"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_marginStart="4dp"
